@@ -13,6 +13,7 @@ pre_install_actions:
     docker volume inspect ddev-claude-config >/dev/null 2>&1 || docker volume create ddev-claude-config >/dev/null
 
 project_files:
+  - config.drupal-sdd.yaml
   - docker-compose.drupal-sdd.yaml
   - web-build/Dockerfile.drupal-sdd
   - web-entrypoint.d/drupal-sdd.sh
@@ -21,17 +22,17 @@ project_files:
   - commands/web/check
   - drupal-sdd/README.md
   - drupal-sdd/templates
+  - drupal-sdd/ui
 
 post_install_actions:
   - |
     #ddev-description:Next steps
     echo ""
     echo "drupal-sdd installed. Next:"
-    echo "  1. ddev restart                      # builds the image with Claude Code, Spec Kit, BMad"
-    echo "  2. ddev claude                       # sign in once (shared across projects)"
-    echo "  3. ddev sdd mcp                      # add the Atlassian MCP, then /mcp inside 'ddev claude'"
-    echo "  4. ddev sdd init --jira-site <site>.atlassian.net --jira-project <KEY> --name \"<Site name>\""
-    echo "  5. ddev sdd run <KEY-n>              # or /implement-spec <KEY-n> inside 'ddev claude'"
+    echo "  1. ddev restart        # builds the image with Claude Code, Spec Kit, BMad"
+    echo "  2. ddev sdd ui         # open the control panel: connect Claude Code and Jira,"
+    echo "                         # set up the project, run tickets"
+    echo "  CLI equivalents: ddev claude, ddev sdd mcp, ddev sdd init, ddev sdd run <KEY-n>"
 
 removal_actions:
   - |

@@ -8,6 +8,7 @@ Built for the DrupalAsia Connect India 2027 session *Blueprint Before Code: Spec
 
 | Piece | What it does |
 | --- | --- |
+| `ddev sdd ui` | Prints the link to the **control panel**: connect Claude Code and Jira, set up the project, run tickets and watch logs |
 | `ddev claude` | Claude Code inside the web container, at the project root, with `drush`, `composer` and `specify` on the PATH |
 | `ddev sdd init` | Installs Spec Kit + BMad into the project and writes the Drupal SDD files (below) |
 | `ddev sdd run KAN-12` | Runs `/implement-spec KAN-12` headlessly: ticket → spec → plan → tasks → implement → gates → converge, synced to Jira |
@@ -25,6 +26,8 @@ Files `ddev sdd init` writes into your project (existing files are kept unless y
 - `.claude/skills/drupal-standards/` and `.claude/settings.json` (allow-list for gates, drush, git; denies `git push`)
 - With `--with-gates`: `phpstan.neon`, `phpcs.xml.dist`, `phpunit.xml.dist`, `.github/workflows/ci.yml`, the dev packages and `composer check`
 
+The control panel uses DDEV's `web_extra_daemons` and `web_extra_exposed_ports` (ports 9886/9887); if your project defines its own, merge them in `.ddev/config.yaml`.
+
 Pinned versions (edit `.ddev/web-build/Dockerfile.drupal-sdd` to change): Claude Code 2.1.333, BMad 6.12.4, Spec Kit 1.4.5.
 
 ## Install
@@ -34,7 +37,22 @@ ddev add-on get VighneshSadagopal/ddev-drupal-sdd
 ddev restart
 ```
 
-## First-time setup (once per machine)
+## Control panel
+
+```bash
+ddev sdd ui      # → https://<project>.ddev.site:9887/?token=…
+```
+
+The panel runs inside the web container (port 9887 through ddev-router) and lets you:
+
+- **Connect Claude Code** with a subscription token (`claude setup-token` on your computer) or an Anthropic API key
+- **Connect Jira** with your site, Atlassian email and API token (adds the Atlassian Rovo MCP server)
+- **Set up the project** (`sdd init`, optionally with quality gates)
+- **Run a ticket** (`/implement-spec`), optionally stopping after spec, plan and tasks, and follow its log
+
+Tokens are stored only in the shared `ddev-claude-config` volume (mode 600), never in the project. The link carries a private token that signs you in; the panel also requires a same-site cookie and a custom header on every change.
+
+## First-time setup from the CLI (once per machine)
 
 Your Claude and Atlassian logins live in the Docker volume `ddev-claude-config`, shared by every DDEV project, so you sign in once.
 
@@ -72,7 +90,7 @@ docker volume rm ddev-claude-config   # only if no other project uses it
 
 ## Roadmap
 
-- A Drupal admin UI (module) that lists sprint tickets from Jira and starts `ddev sdd run` jobs, streaming spec, tasks and gate results.
+- Sprint view in the control panel: list the active sprint's tickets from Jira and run them from the list.
 - BMad 7 / Toolsmith support.
 
 ## License

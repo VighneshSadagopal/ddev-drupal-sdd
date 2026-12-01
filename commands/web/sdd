@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #ddev-generated
 ## Description: Spec-driven development devkit: init, run a Jira ticket, connect Atlassian MCP, doctor
-## Usage: sdd [init|run|mcp|doctor] [options]
+## Usage: sdd [ui|init|run|mcp|doctor] [options]
+## Example: "ddev sdd ui"
 ## Example: "ddev sdd init --jira-site acme.atlassian.net --jira-project KAN --name 'CityCare'"
 ## Example: "ddev sdd run KAN-12"
 ## Example: "ddev sdd mcp" or "ddev sdd mcp --token"
@@ -14,6 +15,10 @@ PROJECT_ROOT=/var/www/html
 TEMPLATES="$PROJECT_ROOT/.ddev/drupal-sdd/templates"
 ATLASSIAN_MCP_URL="https://mcp.atlassian.com/v2/mcp"
 cd "$PROJECT_ROOT"
+
+# Tokens saved by the control panel (shared volume, mode 600).
+SDD_SECRETS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sdd.env"
+if [ -r "$SDD_SECRETS" ]; then set -a; . "$SDD_SECRETS"; set +a; fi
 
 say()  { printf '\033[1m%s\033[0m\n' "$*"; }
 warn() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
@@ -32,6 +37,7 @@ ddev sdd mcp    [--token]
                 Default: OAuth (finish with /mcp inside 'ddev claude').
                 --token: use ATLASSIAN_EMAIL + ATLASSIAN_API_TOKEN from the host environment.
 ddev sdd doctor Show tool versions, sign-in state, MCP servers and project setup.
+ddev sdd ui     Print the control-panel link (connect Claude Code and Jira, set up, run tickets).
 EOF
 }
 
@@ -161,7 +167,7 @@ cmd_run() {
   fi
 
   local logdir="_bmad-output/sdd-runs"; mkdir -p "$logdir"
-  local log; log="$logdir/${ticket}-$(date +%Y%m%d-%H%M%S).log"
+  local log="${SDD_LOG:-$logdir/${ticket}-$(date +%Y%m%dT%H%M%S).log}"
   local mode="${SDD_PERMISSION_MODE:-acceptEdits}"
 
   say "Running: $prompt   (permission mode: $mode)"
@@ -190,6 +196,18 @@ cmd_mcp() {
     echo "Finish sign-in: run 'ddev claude', type /mcp, pick 'atlassian' and authenticate."
     echo "If the browser callback can't reach the container, use: ddev sdd mcp --token"
   fi
+}
+
+# ---------------------------------------------------------------- ui
+cmd_ui() {
+  local tf="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sdd-ui-token" i
+  for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$tf" ] && break; sleep 1; done
+  [ -s "$tf" ] || die "The control panel isn't running yet. Try: ddev restart"
+  local base="${DDEV_PRIMARY_URL:-https://${DDEV_SITENAME:-localhost}.ddev.site}"
+  base="$(printf '%s' "$base" | sed -E 's#/+$##; s#:[0-9]+$##; s#^http:#https:#')"
+  say "Drupal SDD control panel"
+  echo "  ${base}:9887/?token=$(tr -d '\n' < "$tf")"
+  echo "  (keep this link private; it signs you in to the panel)"
 }
 
 # ---------------------------------------------------------------- doctor
@@ -222,6 +240,7 @@ case "${1:-}" in
   run)    shift; cmd_run "$@" ;;
   mcp)    shift; cmd_mcp "$@" ;;
   doctor) shift; cmd_doctor "$@" ;;
+  ui)     shift; cmd_ui "$@" ;;
   ""|-h|--help|help) usage ;;
   *) die "Unknown subcommand '$1' (see: ddev sdd --help)" ;;
 esac

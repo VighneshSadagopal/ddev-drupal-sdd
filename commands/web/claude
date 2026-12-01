@@ -5,5 +5,8 @@
 ## Example: "ddev claude" or "ddev claude -p '/implement-spec KAN-12'"
 ## ExecRaw: true
 
+# Tokens saved by the control panel (shared volume, mode 600).
+f="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sdd.env"
+if [ -r "$f" ]; then set -a; . "$f"; set +a; fi
 cd /var/www/html || exit 1
 exec claude "$@"

@@ -1,0 +1,14 @@
+#ddev-generated
+# drupal-sdd control panel: runs inside the web container (where claude,
+# drush and composer live) and is published by ddev-router.
+# Open it with: ddev sdd ui
+web_extra_daemons:
+  - name: sdd-ui
+    command: node /var/www/html/.ddev/drupal-sdd/ui/server.js
+    directory: /var/www/html
+
+web_extra_exposed_ports:
+  - name: sdd-ui
+    container_port: 3456
+    http_port: 9886
+    https_port: 9887

@@ -24,6 +24,8 @@ health_checks() {
   ddev exec 'test -w "$CLAUDE_CONFIG_DIR"'
   ddev sdd --help
   ddev sdd doctor
+  ddev sdd ui | grep -q ':9887/?token='
+  [ "$(ddev exec curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3456/)" = "401" ]
 
   git init -q
   ddev sdd init --jira-site example.atlassian.net --jira-project KAN --name "Test Site"

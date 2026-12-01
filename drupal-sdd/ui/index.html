@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- #ddev-generated -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drupal SDD — control panel</title>
+<style>
+:root{--bg:#f5f7f8;--card:#fff;--ink:#14232b;--muted:#4f626b;--line:#dce3e6;--brand:#0b5fa5;--brand-ink:#fff;--ok:#146c43;--ok-bg:#e3f5ea;--warn:#8a5300;--warn-bg:#fff4dc;--bad:#b42318;--bad-bg:#fdecea;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1519;--card:#172026;--ink:#e6edf0;--muted:#9fb0b8;--line:#2a363d;--brand:#5aa9ec;--brand-ink:#08121a;--ok:#7fd6a4;--ok-bg:#12301f;--warn:#f2c46b;--warn-bg:#33270f;--bad:#f3998f;--bad-bg:#3a1714}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line)}.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}h2{font-size:17px;margin:0 0 4px}p{margin:0}.muted{color:var(--muted)}
+main.wrap{padding-top:24px;padding-bottom:48px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px}
+input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.check{flex-direction:row;align-items:center;font-weight:500;color:var(--ink)}.check input{min-height:auto;width:18px;height:18px}
+button{font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--brand)}button:disabled{opacity:.6;cursor:wait}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+pre{margin:0;font:12.5px/1.45 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+pre:empty{display:none}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:14px}dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.full{grid-column:1/-1}a{color:var(--brand)}details summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Drupal SDD control panel</h1><p class="muted" id="proj">Loading project…</p></div>
+  <button class="ghost" id="refresh" type="button">Refresh status</button>
+</div></header>
+
+<main class="wrap">
+<div class="grid">
+
+  <section class="card" aria-labelledby="h-claude">
+    <div class="row"><h2 id="h-claude">Claude Code</h2><span class="pill" id="claude-pill">…</span></div>
+    <p class="muted" id="claude-via">Checking…</p>
+    <form id="f-claude" class="card" style="padding:0;border:0;gap:10px">
+      <label>How do you sign in?
+        <select name="kind">
+          <option value="oauth">Claude subscription (token from <code>claude setup-token</code>)</option>
+          <option value="apikey">Anthropic API key (console.anthropic.com)</option>
+        </select>
+      </label>
+      <label>Token or key<input name="token" type="password" autocomplete="off" required placeholder="Paste here"></label>
+      <div class="actions"><button type="submit">Connect Claude Code</button><button class="ghost" type="button" id="claude-off">Disconnect</button></div>
+      <details><summary>Where do I get a token?</summary><p class="muted">On your computer run <code>claude setup-token</code> (Claude Pro/Max/Team) and paste the token it prints, or create an API key in the Anthropic Console. It's stored only in the shared DDEV volume, never in the project. You can also sign in interactively with <code>ddev claude</code>.</p></details>
+    </form>
+    <pre id="claude-out" aria-live="polite"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="h-jira">
+    <div class="row"><h2 id="h-jira">Jira (Atlassian MCP)</h2><span class="pill" id="jira-pill">…</span></div>
+    <p class="muted" id="jira-detail">Checking…</p>
+    <form id="f-jira" class="card" style="padding:0;border:0;gap:10px">
+      <label>Jira site<input name="site" placeholder="yourteam.atlassian.net" required></label>
+      <label>Atlassian account email<input name="email" type="email" autocomplete="off" required></label>
+      <label>Atlassian API token<input name="token" type="password" autocomplete="off" required placeholder="From id.atlassian.com → Security → API tokens"></label>
+      <div class="actions"><button type="submit">Connect Jira</button><button class="ghost" type="button" id="jira-off">Disconnect</button></div>
+      <details><summary>About API-token access</summary><p class="muted">Your Atlassian admin must allow API-token authentication for the Rovo MCP server. Prefer OAuth? Run <code>ddev sdd mcp</code>, then <code>/mcp</code> inside <code>ddev claude</code>.</p></details>
+    </form>
+    <pre id="jira-out" aria-live="polite"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="h-proj">
+    <div class="row"><h2 id="h-proj">Project setup</h2><span class="pill" id="proj-pill">…</span></div>
+    <dl id="files"></dl>
+    <form id="f-init" class="card" style="padding:0;border:0;gap:10px">
+      <label>Jira site<input name="site" placeholder="yourteam.atlassian.net" required></label>
+      <label>Jira project key<input name="key" placeholder="KAN" required pattern="[A-Za-z][A-Za-z0-9]{1,9}"></label>
+      <label>Site name<input name="name" placeholder="CityCare Hospital"></label>
+      <label class="check"><input type="checkbox" name="gates"> Add quality gates (PHPStan, PHPCS, PHPUnit, CI)</label>
+      <div class="actions"><button type="submit">Set up spec-driven development</button></div>
+    </form>
+    <pre id="init-out" aria-live="polite"></pre>
+  </section>
+
+  <section class="card" aria-labelledby="h-run">
+    <div class="row"><h2 id="h-run">Run a ticket</h2><span class="pill warn" id="run-pill">Idle</span></div>
+    <p class="muted">Runs <code>/implement-spec</code>: ticket → spec → plan → tasks → implement → gates → converge, synced to Jira. The agent commits but never pushes.</p>
+    <form id="f-run" class="card" style="padding:0;border:0;gap:10px">
+      <label>Jira ticket<input name="ticket" placeholder="KAN-12" required pattern="[A-Za-z][A-Za-z0-9]{1,9}-[0-9]+"></label>
+      <label class="check"><input type="checkbox" name="planOnly" checked> Stop after spec, plan and tasks (review before code)</label>
+      <div class="actions"><button type="submit">Run</button></div>
+    </form>
+    <pre id="run-out" aria-live="polite"></pre>
+  </section>
+
+  <section class="card full" aria-labelledby="h-runs">
+    <div class="row"><h2 id="h-runs">Runs</h2><span class="muted" id="tools"></span></div>
+    <table><thead><tr><th scope="col">Ticket</th><th scope="col">Started</th><th scope="col">State</th><th scope="col"><span class="sr">Log</span></th></tr></thead><tbody id="runs"></tbody></table>
+    <pre id="log" aria-live="polite"></pre>
+  </section>
+
+</div>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? { credentials: 'same-origin' } :
+    { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-SDD': '1' }, body: JSON.stringify(body) });
+  return r.json();
+}
+function pill(el, state, text) { el.className = 'pill ' + state; el.textContent = text; }
+function formData(f) {
+  const o = {}; for (const el of f.elements) { if (!el.name) continue; o[el.name] = el.type === 'checkbox' ? el.checked : el.value; } return o;
+}
+async function submit(form, path, out, after) {
+  const btn = form.querySelector('button[type=submit]'); btn.disabled = true; out.textContent = 'Working…';
+  try { const r = await api(path, formData(form)); out.textContent = r.out || (r.ok ? 'Done.' : 'Failed.'); if (r.ok && after) after(r); }
+  catch (e) { out.textContent = 'Request failed: ' + e.message; }
+  finally { btn.disabled = false; refresh(); }
+}
+
+async function refresh() {
+  let s;
+  try { s = await api('/api/status'); } catch { $('#proj').textContent = 'Not signed in to this panel. Run: ddev sdd ui'; return; }
+  if (s.ok === false) { $('#proj').textContent = s.out; return; }
+  $('#proj').textContent = s.project.name + (s.project.url ? ' · ' + s.project.url : '');
+  $('#tools').textContent = `Claude Code ${s.tools.claude} · Spec Kit ${s.tools.specify} · BMad ${s.tools.bmad}`;
+  pill($('#claude-pill'), s.claude.connected ? 'ok' : 'bad', s.claude.connected ? 'Connected' : 'Not connected');
+  $('#claude-via').textContent = s.claude.connected ? 'Signed in via: ' + s.claude.via : 'Connect with a token below, or run ddev claude once.';
+  const j = s.jira;
+  pill($('#jira-pill'), j.connected ? 'ok' : j.configured ? 'warn' : 'bad', j.connected ? 'Connected' : j.configured ? 'Needs sign-in' : 'Not connected');
+  $('#jira-detail').textContent = j.detail ? j.detail : 'Connect your Jira site so tickets, specs and subtasks sync.';
+  for (const f of ['#f-jira', '#f-init']) { const el = $(f).elements.site; if (j.site && !el.value) el.value = j.site; }
+  if (j.email && !$('#f-jira').elements.email.value) $('#f-jira').elements.email.value = j.email;
+  pill($('#proj-pill'), s.project.initialised ? 'ok' : 'warn', s.project.initialised ? 'Ready' : 'Not set up');
+  const dl = $('#files'); dl.replaceChildren();
+  for (const [f, ok] of Object.entries(s.project.files)) {
+    const dt = document.createElement('dt'); dt.textContent = ok ? '✓' : '—';
+    const dd = document.createElement('dd'); dd.textContent = f; dl.append(dt, dd);
+  }
+  loadRuns();
+}
+
+async function loadRuns() {
+  const { runs } = await api('/api/runs');
+  const tb = $('#runs'); tb.replaceChildren();
+  const running = runs.find((r) => r.state === 'running');
+  pill($('#run-pill'), running ? 'warn' : 'ok', running ? 'Running ' + running.ticket : 'Idle');
+  if (!runs.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.className = 'muted'; td.textContent = 'No runs yet.'; tr.append(td); tb.append(tr); }
+  for (const r of runs) {
+    const tr = document.createElement('tr');
+    for (const v of [r.ticket + (r.planOnly ? ' (plan only)' : ''), new Date(r.started).toLocaleString(), r.state + (r.exit != null ? ' (' + r.exit + ')' : '')]) {
+      const td = document.createElement('td'); td.textContent = v; tr.append(td);
+    }
+    const td = document.createElement('td'); const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = 'View log';
+    b.onclick = () => showLog(r.id); td.append(b); tr.append(td); tb.append(tr);
+  }
+  if (running) setTimeout(loadRuns, 4000);
+}
+let logTimer;
+async function showLog(id) {
+  clearTimeout(logTimer);
+  const r = await api('/api/runs/' + encodeURIComponent(id) + '/log');
+  const el = $('#log'); el.textContent = r.ok ? (r.log || '(empty so far)') : 'Log not found.'; el.scrollTop = el.scrollHeight;
+  const { runs } = await api('/api/runs'); if (runs.some((x) => x.id === id && x.state === 'running')) logTimer = setTimeout(() => showLog(id), 3000);
+}
+
+$('#f-claude').onsubmit = (e) => { e.preventDefault(); submit(e.target, '/api/claude', $('#claude-out'), () => { e.target.elements.token.value = ''; }); };
+$('#f-jira').onsubmit = (e) => { e.preventDefault(); submit(e.target, '/api/jira', $('#jira-out'), () => { e.target.elements.token.value = ''; }); };
+$('#f-init').onsubmit = (e) => { e.preventDefault(); submit(e.target, '/api/init', $('#init-out')); };
+$('#f-run').onsubmit = (e) => { e.preventDefault(); submit(e.target, '/api/run', $('#run-out'), (r) => r.id && showLog(r.id)); };
+$('#claude-off').onclick = async () => { $('#claude-out').textContent = (await api('/api/claude/disconnect', {})).out; refresh(); };
+$('#jira-off').onclick = async () => { $('#jira-out').textContent = (await api('/api/jira/disconnect', {})).out; refresh(); };
+$('#refresh').onclick = refresh;
+refresh();
+</script>
+</body>
+</html>
