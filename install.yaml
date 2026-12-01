@@ -1,0 +1,40 @@
+name: drupal-sdd
+
+# Spec-driven development devkit for Drupal: Claude Code, Spec Kit and BMad
+# inside the DDEV web container, plus Drupal templates and the
+# /implement-spec ticket-to-code command.
+
+ddev_version_constraint: '>= v1.24.0'
+
+pre_install_actions:
+  # One Claude/Atlassian login shared by every DDEV project on this machine.
+  - |
+    #ddev-description:Creating shared Claude Code config volume (ddev-claude-config)
+    docker volume inspect ddev-claude-config >/dev/null 2>&1 || docker volume create ddev-claude-config >/dev/null
+
+project_files:
+  - docker-compose.drupal-sdd.yaml
+  - web-build/Dockerfile.drupal-sdd
+  - web-entrypoint.d/drupal-sdd.sh
+  - commands/web/claude
+  - commands/web/sdd
+  - commands/web/check
+  - drupal-sdd/README.md
+  - drupal-sdd/templates
+
+post_install_actions:
+  - |
+    #ddev-description:Next steps
+    echo ""
+    echo "drupal-sdd installed. Next:"
+    echo "  1. ddev restart                      # builds the image with Claude Code, Spec Kit, BMad"
+    echo "  2. ddev claude                       # sign in once (shared across projects)"
+    echo "  3. ddev sdd mcp                      # add the Atlassian MCP, then /mcp inside 'ddev claude'"
+    echo "  4. ddev sdd init --jira-site <site>.atlassian.net --jira-project <KEY> --name \"<Site name>\""
+    echo "  5. ddev sdd run <KEY-n>              # or /implement-spec <KEY-n> inside 'ddev claude'"
+
+removal_actions:
+  - |
+    #ddev-description:Shared volume kept
+    echo "The shared volume ddev-claude-config was kept (other projects may use it)."
+    echo "Remove it with: docker volume rm ddev-claude-config"

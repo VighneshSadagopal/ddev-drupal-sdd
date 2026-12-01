@@ -1,0 +1,56 @@
+#ddev-generated
+name: Quality gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: PHPCS · PHPStan · PHPUnit
+    runs-on: ubuntu-latest
+    env:
+      SIMPLETEST_DB: sqlite://localhost//tmp/drupal-test.sqlite
+      SIMPLETEST_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, pdo_sqlite, mbstring, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.json', 'composer.lock') }}
+
+      - name: Install
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: PHPCS (Drupal, DrupalPractice)
+        run: composer phpcs
+
+      - name: PHPStan (level 6)
+        run: composer phpstan -- --error-format=github
+
+      - name: PHPUnit unit
+        run: composer test:unit -- --log-junit build/unit.xml
+
+      - name: PHPUnit kernel
+        run: composer test:kernel -- --log-junit build/kernel.xml
+
+      - name: Publish test results
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: 'build/*.xml'
+          require_tests: false

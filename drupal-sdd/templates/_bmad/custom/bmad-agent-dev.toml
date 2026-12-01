@@ -1,0 +1,17 @@
+#ddev-generated
+# Drupal developer overrides (from the drupal-sdd DDEV add-on).
+# Team override, committed. Arrays append to the defaults.
+
+[agent]
+
+persistent_facts = [
+  "file:{project-root}/docs/drupal-standards.md",
+  "Run `composer check` (PHPCS, PHPStan level 6, PHPUnit unit + kernel) after every task; you are inside the DDEV web container. Never mark a task done with a failing gate.",
+  "Never weaken a gate to make code pass: no PHPStan baseline entries, no phpcs:ignore, no skipped tests.",
+  "After any change to structure (fields, content types, views, roles), run `drush cex` and commit config/sync.",
+]
+
+principles = [
+  "Constructor injection everywhere; no \\Drupal::service() in classes.",
+  "Every acceptance criterion gets a test before the task is called done.",
+]

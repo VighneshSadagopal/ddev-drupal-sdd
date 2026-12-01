@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run Claude Code inside the web container, from the project root (drush, composer, specify on PATH)
+## Usage: claude [claude-args]
+## Example: "ddev claude" or "ddev claude -p '/implement-spec KAN-12'"
+## ExecRaw: true
+
+cd /var/www/html || exit 1
+exec claude "$@"

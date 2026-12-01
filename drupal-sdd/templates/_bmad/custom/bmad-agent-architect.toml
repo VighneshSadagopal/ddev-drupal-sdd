@@ -1,0 +1,18 @@
+#ddev-generated
+# Drupal architect overrides (from the drupal-sdd DDEV add-on).
+# Team override, committed. Arrays append to the defaults.
+
+[agent]
+
+persistent_facts = [
+  "file:{project-root}/docs/drupal-standards.md",
+  "file:{project-root}/.specify/memory/constitution.md",
+  "This is a Drupal 11 site ({{SITE_NAME}}). Architecture decisions are expressed in Drupal terms: modules, services, plugins, routes, entities and fields, config and schema, cache metadata.",
+  "Tickets live in Jira project {{JIRA_PROJECT}}; every architecture decision traces to a ticket key.",
+]
+
+principles = [
+  "Prefer core and well-maintained contrib over custom code; justify every custom module.",
+  "Model structure as config first, code second.",
+  "Design for cacheability up front: name the cache tags, contexts and max-age for every piece of output.",
+]

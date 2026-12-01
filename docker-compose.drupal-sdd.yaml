@@ -1,0 +1,21 @@
+#ddev-generated
+# Claude Code keeps its login, settings and MCP servers in CLAUDE_CONFIG_DIR,
+# backed by one volume shared across all DDEV projects on this machine.
+services:
+  web:
+    environment:
+      - CLAUDE_CONFIG_DIR=/mnt/claude-config
+      # Optional non-interactive auth, passed through from the host if set:
+      - ANTHROPIC_API_KEY
+      - CLAUDE_CODE_OAUTH_TOKEN
+      # Optional Atlassian API-token auth for 'ddev sdd mcp --token':
+      - ATLASSIAN_EMAIL
+      - ATLASSIAN_API_TOKEN
+      # How 'ddev sdd run' lets the agent act (default: acceptEdits).
+      - SDD_PERMISSION_MODE
+    volumes:
+      - ddev-claude-config:/mnt/claude-config
+
+volumes:
+  ddev-claude-config:
+    external: true

@@ -1,0 +1,227 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Spec-driven development devkit: init, run a Jira ticket, connect Atlassian MCP, doctor
+## Usage: sdd [init|run|mcp|doctor] [options]
+## Example: "ddev sdd init --jira-site acme.atlassian.net --jira-project KAN --name 'CityCare'"
+## Example: "ddev sdd run KAN-12"
+## Example: "ddev sdd mcp" or "ddev sdd mcp --token"
+## Example: "ddev sdd doctor"
+## ExecRaw: true
+
+set -euo pipefail
+
+PROJECT_ROOT=/var/www/html
+TEMPLATES="$PROJECT_ROOT/.ddev/drupal-sdd/templates"
+ATLASSIAN_MCP_URL="https://mcp.atlassian.com/v2/mcp"
+cd "$PROJECT_ROOT"
+
+say()  { printf '\033[1m%s\033[0m\n' "$*"; }
+warn() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
+die()  { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+ddev sdd init   --jira-site <site>.atlassian.net --jira-project <KEY> [--name "<Site name>"] [--with-gates] [--force]
+                Install Spec Kit + BMad into this project and write the Drupal SDD files
+                (AGENTS.md, constitution, Drupal standards, BMad overrides, /implement-spec).
+                --with-gates also adds PHPStan/PHPCS/PHPUnit configs, dev packages and CI.
+ddev sdd run    <KEY-n> [--plan-only]
+                Run /implement-spec headlessly for one ticket; log in _bmad-output/sdd-runs/.
+ddev sdd mcp    [--token]
+                Add the Atlassian Rovo MCP server for Claude Code (shared across projects).
+                Default: OAuth (finish with /mcp inside 'ddev claude').
+                --token: use ATLASSIAN_EMAIL + ATLASSIAN_API_TOKEN from the host environment.
+ddev sdd doctor Show tool versions, sign-in state, MCP servers and project setup.
+EOF
+}
+
+# ---------------------------------------------------------------- init
+cmd_init() {
+  local site="" key="" name="" gates=0 force=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --jira-site) site="${2:-}"; shift 2 ;;
+      --jira-project) key="${2:-}"; shift 2 ;;
+      --name) name="${2:-}"; shift 2 ;;
+      --with-gates) gates=1; shift ;;
+      --force) force=1; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) die "Unknown option: $1" ;;
+    esac
+  done
+  [ -n "$site" ] && [ -n "$key" ] || die "init needs --jira-site and --jira-project (see: ddev sdd --help)"
+  site="${site#https://}"; site="${site%%/*}"
+  [ -n "$name" ] || name="$(basename "$PROJECT_ROOT")"
+  [ -d "$TEMPLATES" ] || die "Templates missing at $TEMPLATES; re-run: ddev add-on get <this add-on>"
+
+  say "Spec Kit"
+  if [ -d .specify ]; then
+    echo "  already initialised (.specify/)"
+  else
+    specify init --here --force --integration claude --non-interactive
+  fi
+
+  say "BMad Method"
+  if [ -d _bmad ]; then
+    echo "  already installed (_bmad/)"
+  else
+    local who; who="$(git config user.name 2>/dev/null || echo Developer)"
+    bmad-method install --yes --directory . --modules bmm --tools claude-code \
+      --user-name "$who" --output-folder _bmad-output --no-shims
+  fi
+
+  say "Drupal SDD files"
+  local today; today="$(date +%F)"
+  local written=0 skipped=0
+  while IFS= read -r -d '' src; do
+    local rel="${src#"$TEMPLATES"/}"
+    case "$rel" in gates/*) continue ;; esac
+    copy_template "$src" "$rel" "$force" && written=$((written+1)) || skipped=$((skipped+1))
+  done < <(find "$TEMPLATES" -type f -print0 | sort -z)
+
+  if [ "$gates" = 1 ]; then
+    while IFS= read -r -d '' src; do
+      local rel="${src#"$TEMPLATES"/gates/}"
+      copy_template "$src" "$rel" "$force" && written=$((written+1)) || skipped=$((skipped+1))
+    done < <(find "$TEMPLATES/gates" -type f -print0 | sort -z)
+    add_gates
+  fi
+  echo "  $written written, $skipped kept (use --force to overwrite)"
+
+  [ -e CLAUDE.md ] || { ln -s AGENTS.md CLAUDE.md && echo "  CLAUDE.md -> AGENTS.md"; }
+  ensure_gitignore
+
+  say "Done."
+  echo "Next: review AGENTS.md and docs/drupal-standards.md, commit, then 'ddev sdd run ${key}-<n>'."
+}
+
+# copy_template SRC REL FORCE: write REL from SRC with placeholders filled.
+copy_template() {
+  local src="$1" rel="$2" force="$3" dest="$PROJECT_ROOT/$2"
+  if [ -e "$dest" ] && [ "$force" != 1 ]; then
+    # Spec Kit's untouched constitution template is always replaced.
+    if ! { [ "$rel" = ".specify/memory/constitution.md" ] && grep -q '\[PROJECT_NAME\]' "$dest"; }; then
+      echo "  kept    $rel"
+      return 1
+    fi
+  fi
+  mkdir -p "$(dirname "$dest")"
+  sed -e '/#ddev-generated/d' \
+      -e "s|{{SITE_NAME}}|${name//|/\\|}|g" \
+      -e "s|{{JIRA_SITE}}|${site}|g" \
+      -e "s|{{JIRA_PROJECT}}|${key}|g" \
+      -e "s|{{DATE}}|${today}|g" "$src" > "$dest"
+  case "$dest" in *.sh) chmod +x "$dest" ;; esac
+  echo "  wrote   $rel"
+}
+
+add_gates() {
+  say "Quality-gate packages"
+  [ -f composer.json ] || { warn "  no composer.json; skipped (create the Drupal project first)"; return; }
+  composer config --no-interaction allow-plugins.phpstan/extension-installer true
+  composer config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+  composer require --dev --no-interaction --with-all-dependencies \
+    drupal/coder mglaman/phpstan-drupal phpstan/phpstan phpstan/extension-installer \
+    phpstan/phpstan-deprecation-rules
+  composer show drupal/core-dev >/dev/null 2>&1 || composer require --dev --no-interaction --with-all-dependencies drupal/core-dev
+  php -r '
+    $f = "composer.json";
+    $j = json_decode(file_get_contents($f), true);
+    $j["scripts"] = ($j["scripts"] ?? []) + [
+      "phpcs" => "phpcs",
+      "phpcbf" => "phpcbf",
+      "phpstan" => "phpstan analyse --memory-limit=1G",
+      "test:unit" => "phpunit --testsuite unit",
+      "test:kernel" => "phpunit --testsuite kernel",
+      "check" => ["@phpcs", "@phpstan", "@test:unit", "@test:kernel"],
+    ];
+    file_put_contents($f, json_encode($j, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+  '
+  echo "  composer scripts: phpcs, phpstan, test:unit, test:kernel, check"
+}
+
+ensure_gitignore() {
+  touch .gitignore
+  local line
+  for line in '/_bmad/config.user.toml' '/_bmad-output/'; do
+    grep -qxF "$line" .gitignore || echo "$line" >> .gitignore
+  done
+}
+
+# ---------------------------------------------------------------- run
+cmd_run() {
+  local ticket="${1:-}"; shift || true
+  [ -n "$ticket" ] || die "Usage: ddev sdd run <KEY-n> [--plan-only]"
+  [[ "$ticket" =~ ^[A-Z][A-Z0-9]+-[0-9]+$ ]] || die "'$ticket' doesn't look like a Jira key (e.g. KAN-12)"
+  [ -f .claude/commands/implement-spec.md ] || die "No /implement-spec here. Run: ddev sdd init ..."
+
+  local prompt="/implement-spec $ticket"
+  if [ "${1:-}" = "--plan-only" ]; then
+    prompt="$prompt — stop after step 6 (tasks and subtasks); do not implement."
+  fi
+
+  local logdir="_bmad-output/sdd-runs"; mkdir -p "$logdir"
+  local log; log="$logdir/${ticket}-$(date +%Y%m%d-%H%M%S).log"
+  local mode="${SDD_PERMISSION_MODE:-acceptEdits}"
+
+  say "Running: $prompt   (permission mode: $mode)"
+  echo "Log: $log"
+  claude -p "$prompt" --permission-mode "$mode" 2>&1 | tee "$log"
+}
+
+# ---------------------------------------------------------------- mcp
+cmd_mcp() {
+  if claude mcp get atlassian >/dev/null 2>&1; then
+    echo "Atlassian MCP is already configured:"
+    claude mcp get atlassian || true
+    echo "To replace it: ddev claude mcp remove atlassian -s user && ddev sdd mcp ${1:-}"
+    return
+  fi
+  if [ "${1:-}" = "--token" ]; then
+    [ -n "${ATLASSIAN_EMAIL:-}" ] && [ -n "${ATLASSIAN_API_TOKEN:-}" ] \
+      || die "Set ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN on the host, then 'ddev restart' (token auth must be allowed by your Atlassian admin)."
+    local b64; b64="$(printf '%s:%s' "$ATLASSIAN_EMAIL" "$ATLASSIAN_API_TOKEN" | base64 -w0)"
+    claude mcp add --transport http --scope user atlassian "$ATLASSIAN_MCP_URL" \
+      --header "Authorization: Basic $b64"
+    say "Atlassian MCP added with API-token auth."
+  else
+    claude mcp add --transport http --scope user atlassian "$ATLASSIAN_MCP_URL"
+    say "Atlassian MCP added."
+    echo "Finish sign-in: run 'ddev claude', type /mcp, pick 'atlassian' and authenticate."
+    echo "If the browser callback can't reach the container, use: ddev sdd mcp --token"
+  fi
+}
+
+# ---------------------------------------------------------------- doctor
+cmd_doctor() {
+  say "Tools"
+  printf '  %-12s %s\n' "claude" "$(claude --version 2>/dev/null || echo missing)"
+  printf '  %-12s %s\n' "specify" "$(specify version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+[^ ]*' | head -1 || echo missing)"
+  printf '  %-12s %s\n' "bmad-method" "$(npm ls -g bmad-method --depth=0 2>/dev/null | grep -oE 'bmad-method@[^ ]+' || echo missing)"
+  printf '  %-12s %s\n' "drush" "$(drush --version 2>/dev/null | head -1 || echo 'not installed (composer require drush/drush)')"
+  say "Claude Code"
+  echo "  config dir: ${CLAUDE_CONFIG_DIR:-~/.claude} ($( [ -w "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ] && echo writable || echo NOT writable))"
+  if [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+    echo "  auth: token from environment"
+  elif [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ]; then
+    echo "  auth: signed in (shared volume)"
+  else
+    echo "  auth: not signed in yet -> run 'ddev claude'"
+  fi
+  say "MCP servers"
+  claude mcp list 2>/dev/null | sed 's/^/  /' || echo "  (none)"
+  say "Project"
+  local f
+  for f in AGENTS.md .specify/memory/constitution.md docs/drupal-standards.md _bmad/custom/bmad-agent-dev.toml .claude/commands/implement-spec.md phpstan.neon phpcs.xml.dist; do
+    printf '  %-40s %s\n' "$f" "$( [ -e "$f" ] && echo ok || echo missing)"
+  done
+}
+
+case "${1:-}" in
+  init)   shift; cmd_init "$@" ;;
+  run)    shift; cmd_run "$@" ;;
+  mcp)    shift; cmd_mcp "$@" ;;
+  doctor) shift; cmd_doctor "$@" ;;
+  ""|-h|--help|help) usage ;;
+  *) die "Unknown subcommand '$1' (see: ddev sdd --help)" ;;
+esac

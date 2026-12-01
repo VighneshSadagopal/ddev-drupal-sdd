@@ -1,0 +1,38 @@
+{
+  "#ddev-generated": true,
+  "permissions": {
+    "allow": [
+      "Bash(composer check)",
+      "Bash(composer phpcs:*)",
+      "Bash(composer phpcbf:*)",
+      "Bash(composer phpstan:*)",
+      "Bash(composer test:unit:*)",
+      "Bash(composer test:kernel:*)",
+      "Bash(composer show:*)",
+      "Bash(vendor/bin/phpcs:*)",
+      "Bash(vendor/bin/phpcbf:*)",
+      "Bash(vendor/bin/phpstan:*)",
+      "Bash(vendor/bin/phpunit:*)",
+      "Bash(drush cr)",
+      "Bash(drush cex:*)",
+      "Bash(drush config:export:*)",
+      "Bash(drush status:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(git switch -c:*)",
+      "Bash(.specify/scripts/bash/*)",
+      "mcp__atlassian__*"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(drush sql:drop:*)",
+      "Bash(drush site:install:*)",
+      "Read(./.env)",
+      "Read(./web/sites/*/settings.local.php)"
+    ]
+  }
+}

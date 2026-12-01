@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run the quality gates: PHPCS, PHPStan, PHPUnit unit + kernel (composer check)
+## Usage: check
+## Example: "ddev check"
+
+set -euo pipefail
+cd /var/www/html
+if ! composer run-script --list 2>/dev/null | grep -qE '^\s*check\b'; then
+  echo "No 'check' script in composer.json. Run: ddev sdd init --with-gates" >&2
+  exit 1
+fi
+export SIMPLETEST_DB="${SIMPLETEST_DB:-mysql://db:db@db/db}"
+export SIMPLETEST_BASE_URL="${SIMPLETEST_BASE_URL:-http://localhost}"
+composer check

@@ -1,0 +1,11 @@
+#ddev-generated
+# Drupal code-review overrides (from the drupal-sdd DDEV add-on).
+# Team override, committed. Arrays append to the defaults.
+
+[workflow]
+
+persistent_facts = [
+  "file:{project-root}/docs/drupal-standards.md",
+  "Flag as blocking: \\Drupal::service() in a class, a route without an access requirement, a render array without cache metadata, user input concatenated into SQL, personal data written to logs, a weakened quality gate.",
+  "Check every acceptance criterion on the Jira ticket (project {{JIRA_PROJECT}}) has a matching test.",
+]

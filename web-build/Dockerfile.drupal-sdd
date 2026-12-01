@@ -1,0 +1,20 @@
+#ddev-generated
+# Spec-driven development toolchain for the DDEV web container.
+# Pinned versions; change them in .ddev/web-build/Dockerfile.drupal-sdd
+# (remove the #ddev-generated line first so updates don't overwrite you).
+ARG CLAUDE_CODE_VERSION=2.1.333
+ARG BMAD_VERSION=6.12.4
+ARG SPECKIT_VERSION=1.4.5
+
+# Claude Code CLI and the BMad installer.
+RUN npm install -g --no-fund --no-audit \
+      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+      "bmad-method@${BMAD_VERSION}"
+
+# uv, then Spec Kit's 'specify' CLI, installed system-wide.
+RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh \
+ && UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin \
+      uv tool install specify-cli --from "git+https://github.com/github/spec-kit.git@v${SPECKIT_VERSION}" \
+ && chmod -R a+rX /opt/uv-tools
+
+RUN mkdir -p /mnt/claude-config && chmod 0777 /mnt/claude-config

@@ -1,0 +1,21 @@
+#ddev-generated
+# PHPStan for custom code.
+# Extensions (phpstan-drupal, deprecation rules) load through phpstan/extension-installer.
+parameters:
+  level: 6
+  paths:
+    - web/modules/custom
+    - web/themes/custom
+  excludePaths:
+    - */node_modules/*
+  fileExtensions:
+    - php
+    - module
+    - inc
+    - install
+    - theme
+    - profile
+  drupal:
+    drupal_root: web
+  treatPhpDocTypesAsCertain: false
+  reportUnmatchedIgnoredErrors: true
